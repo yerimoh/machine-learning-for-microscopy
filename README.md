@@ -4,6 +4,8 @@ A pilot pipeline that reads SEM (scanning electron microscopy) figures from 61 m
 
 The full step-by-step record (what was tried, the numbers, and what was chosen and why) is in [`pilot/PILOT_LOG.md`](pilot/PILOT_LOG.md).
 
+The plan for the next stage is in [`DIRECTION.md`](DIRECTION.md).
+
 ## Pipeline
 
 | Step | Scope | What it does | Chosen method |
