@@ -70,7 +70,15 @@ get_caption(paper, 'fig2')    # caption text
 get_mentions(paper, 'fig2')   # paragraphs that refer to Fig. 2
 ```
 
-See the docstrings in `fetch_elsevier.py` and `figures.py` for all options.
+To find SEM figures, the paragraphs that refer to them, and sentences that state SEM parameters (kV, working distance, magnification, detector, microscope maker/model; spaCy NER with a maker/model list):
+
+```bash
+docker build -t micro-spacy:1 -f corpus_tools/Dockerfile.spacy corpus_tools
+docker run --rm -v "$PWD/corpus_tools":/tools:ro -v "$PWD/corpus":/corpus micro-spacy:1 \
+    python /tools/find_sem.py --corpus /corpus --out /corpus/_analysis
+```
+
+See the docstrings in `fetch_elsevier.py`, `figures.py` and `find_sem.py` for all options and output columns.
 
 ## Running
 
