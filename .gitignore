@@ -8,3 +8,8 @@ pilot/data/dbg/
 pilot/eval/*_sheets/
 
 .DS_Store
+# downloaded papers and API keys: never commit
+corpus/
+dataset/
+Elsevier.txt
+*keys*.txt

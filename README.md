@@ -44,6 +44,34 @@ Key tables in `pilot/data/`: `papers.csv`, `items.csv` (all figures/tables), `fi
 - **Figures of one paper that is not open access** (`10.1016/j.cemconres.2026.108142`). Its text-derived rows (captions, labels, results) remain in the CSV/JSON files.
 - Contact sheets used for manual review (`eval/*_sheets/`), full-page PDF renders used for debugging, and model weights (SAM ViT-H, EasyOCR, CLIP); these are produced again when the scripts run.
 
+## Downloading a paper corpus (Elsevier)
+
+`corpus_tools/` downloads papers through the Elsevier API (needs your own API key) and reads figure information back from the XML. Downloaded papers are not part of this repository.
+
+```bash
+python3 corpus_tools/fetch_elsevier.py --dois corpus_tools/superalloy_dois.txt --out corpus --keys my_keys.txt
+```
+
+Result (one folder per paper; `<fig_id>` is the id of `<ce:figure>` in the XML, e.g. `fig1` or `f0005`):
+
+```
+corpus/<Journal_Name>/<pii>/<pii>.xml
+corpus/<Journal_Name>/<pii>/<fig_id>.jpg       high quality
+corpus/<Journal_Name>/<pii>/<fig_id>_low.jpg   low quality
+corpus/manifest.csv                            what was downloaded per DOI
+```
+
+Captions are read from the XML when needed:
+
+```python
+from corpus_tools.figures import list_figures, get_caption, get_mentions
+paper = 'corpus/Journal_of_Materials_Research_and_Technology/S2238785421015246'
+get_caption(paper, 'fig2')    # caption text
+get_mentions(paper, 'fig2')   # paragraphs that refer to Fig. 2
+```
+
+See the docstrings in `fetch_elsevier.py` and `figures.py` for all options.
+
 ## Running
 
 The scripts expect the repository root to be mounted at `/work` inside the container:
