@@ -19,6 +19,26 @@
 - Different names for the same thing are not grouped. As a result, only 381 of the 712 author statements that name a sample (54%) are linked to that sample.
 - The graph contains 155 values measured from images, and 118 of them were measured with SAM.
 
+## Update (2026-12-15): superalloy corpus
+
+Decisions since the plan above:
+- The domain expert works on superalloys. The expert's own papers are kept for testing only.
+- No graph is built for now. First: download papers, find SEM figures and where they are referred to, and find sentences stating SEM parameters.
+
+Done:
+
+| Task | Result |
+|---|---|
+| Download (`corpus_tools/fetch_elsevier.py`) | 159 open-access superalloy papers (J. Alloys Compd. 13, JMRT 146): full-text XML and PDF for all; 2,174 figures, each in high and low quality |
+| SEM figures (`corpus_tools/find_sem.py`, caption + referring paragraphs) | 2,172 figures: SEM 292, likely SEM 75, unclear 311, not SEM 1,494. 113 papers have at least one SEM figure |
+| Where SEM figures are referred to | Found for 291 of 292 SEM figures (paragraph and section title) |
+| Sentences stating SEM parameters (spaCy NER + microscope maker/model list) | 233 sentences in an SEM context, from 130 papers. Voltage (kV) stated in 75 papers, maker or model in 122, working distance in 13 |
+
+Notes:
+- The SEM labels come from text only. "Likely SEM" and "unclear" figures (386) need a look at the image.
+- The general spaCy model alone tags microscope makers poorly (e.g. "Zeiss" as a nationality), so a list of makers and models is added to it.
+- Papers, figures and analysis outputs are not in this repository; run the scripts to reproduce them.
+
 ## Next steps (in order)
 
 ### 0. Remove SAM results
