@@ -30,14 +30,20 @@ Done:
 | Task | Result |
 |---|---|
 | Download (`corpus_tools/fetch_elsevier.py`) | 159 open-access superalloy papers (J. Alloys Compd. 13, JMRT 146): full-text XML and PDF for all; 2,174 figures, each in high and low quality |
-| SEM figures (`corpus_tools/find_sem.py`, caption + referring paragraphs) | 2,172 figures: SEM 292, likely SEM 75, unclear 311, not SEM 1,494. 113 papers have at least one SEM figure |
-| Where SEM figures are referred to | Found for 291 of 292 SEM figures (paragraph and section title) |
+| SEM figures from text (`corpus_tools/find_sem.py`, caption + referring paragraphs) | 2,172 figures: SEM 292, likely SEM 75, unclear 311, not SEM 1,494. 113 papers have at least one SEM figure |
+| SEM figures checked by eye ([`corpus_tools/VISUAL_CHECK.md`](corpus_tools/VISUAL_CHECK.md)) | 1,910 of 2,172 figures checked from the image; the other 262 have captions that name SEM. Result: **SEM 687**, EPMA backscattered images 15 (kept apart), unsure 5, not SEM 1,465. **150 papers** have at least one SEM figure |
+| Where SEM figures are referred to | Found for 291 of the 292 text-labelled SEM figures (paragraph and section title) |
 | Sentences stating SEM parameters (spaCy NER + microscope maker/model list) | 233 sentences in an SEM context, from 130 papers. Voltage (kV) stated in 75 papers, maker or model in 122, working distance in 13 |
+| Same specimen under different SEM conditions (all 150 papers; agents with verbatim quotes, then manual review) | Voltage, detector or tilt/working distance: **4 clear, 7 possible**. Low vs high magnification of the same region: **70 papers** |
 
 Notes:
-- The SEM labels come from text only. "Likely SEM" and "unclear" figures (386) need a look at the image.
+- Text alone misses many SEM figures: 400 of the 687 were not labelled SEM from the text and were confirmed only by looking at the image (captions without "SEM", EDS/EBSD figures with an SEM image of the mapped area, schematics with SEM panels).
+- Accuracy check: 65 figures already known to be SEM were hidden among the images; all 65 were labelled SEM.
+- EPMA: images from an electron probe microanalyser look like SEM backscattered images. They are labelled separately; whether to count them as SEM is open.
+- Changing voltage or detector on the same specimen is rare in this corpus (11 papers in total). Magnification changes are common. Questions about SEM settings should therefore mostly be about magnification.
+- 28 SEM figures show the microscope's data bar (kV, WD, magnification, detector) on the image. It is sometimes the only record of the settings.
 - The general spaCy model alone tags microscope makers poorly (e.g. "Zeiss" as a nationality), so a list of makers and models is added to it.
-- Papers, figures and analysis outputs are not in this repository; run the scripts to reproduce them.
+- Papers, figures and analysis outputs are not in this repository; run the scripts and follow `VISUAL_CHECK.md` to reproduce them.
 
 ## Next steps (in order)
 

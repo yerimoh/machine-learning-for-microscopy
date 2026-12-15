@@ -80,6 +80,8 @@ docker run --rm -v "$PWD/corpus_tools":/tools:ro -v "$PWD/corpus":/corpus micro-
 
 See the docstrings in `fetch_elsevier.py`, `figures.py` and `find_sem.py` for all options and output columns.
 
+Text-based SEM labels miss many figures. To check figures by eye and to find papers that image the same specimen under different SEM settings, follow [`corpus_tools/VISUAL_CHECK.md`](corpus_tools/VISUAL_CHECK.md).
+
 ## Running
 
 The scripts expect the repository root to be mounted at `/work` inside the container:
