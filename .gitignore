@@ -1,0 +1,8 @@
+paper/
+*.pdf
+.cache/
+__pycache__/
+*.pyc
+*.log
+pilot/data/dbg/
+pilot/eval/*_sheets/
