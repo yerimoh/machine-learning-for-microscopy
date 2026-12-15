@@ -6,3 +6,5 @@ __pycache__/
 *.log
 pilot/data/dbg/
 pilot/eval/*_sheets/
+
+.DS_Store
