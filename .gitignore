@@ -13,3 +13,9 @@ corpus/
 dataset/
 Elsevier.txt
 *keys*.txt
+.env
+tetrahedron_kg/cache/
+tetrahedron_kg/output/
+superalloy/
+GraphReasoning/
+annotation_dashboard/annotations/
