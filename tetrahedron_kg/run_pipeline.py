@@ -516,6 +516,16 @@ def cmd_benchmark(args: argparse.Namespace) -> None:
         cache_dir=args.cache_dir,
         dry_run=args.dry_run,
     )
+    llm_only_client = (
+        ClaudeClient(
+            model=args.llm_only_model,
+            workspace_id=args.workspace_id,
+            cache_dir=args.cache_dir,
+            dry_run=args.dry_run,
+        )
+        if args.llm_only_model
+        else None
+    )
     judge_client = (
         ClaudeClient(
             model=args.judge_model or args.model,
@@ -537,6 +547,7 @@ def cmd_benchmark(args: argparse.Namespace) -> None:
         workers=max(1, args.workers),
         auto_judge=args.auto_judge,
         judge_client=judge_client,
+        llm_only_client=llm_only_client,
     )
     print("Benchmark summary:", json.dumps(summary, indent=2, ensure_ascii=False))
 
@@ -606,6 +617,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp_bench.add_argument("--limit", type=int, default=None)
     sp_bench.add_argument("--workers", type=int, default=4)
     sp_bench.add_argument("--auto-judge", action="store_true", help="Also run an LLM judge on anonymized pairs")
+    sp_bench.add_argument("--llm-only-model", default=None, help="Optional Claude model ID for Arm 1 (LLM-only)")
     sp_bench.add_argument("--judge-model", default=None, help="Optional Claude model ID for auto-judge")
     sp_bench.add_argument("--bench-out-dir", type=Path, default=None)
     sp_bench.set_defaults(func=cmd_benchmark)

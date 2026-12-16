@@ -95,11 +95,37 @@ In **v1**, unranked BFS around generic mega-hubs (`γ′ precipitate`, `Ni-based
 
 ---
 
+### Stronger-Baseline Ablation: `Sonnet 5.5` (`LLM-only`, 20× Cost) vs. `Haiku 5.5 + KG`, Judged by `Opus 5.5`
+
+To test whether a **20× cheaper model grounded in the KG (`claude-haiku-5-5`)** can still outperform a much stronger frontier model without the KG (`claude-sonnet-5-5`), we ran the same 30-question benchmark judged blinded by **`claude-opus-5-5`** ([`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/auto_judge_summary.json)):
+
+| Evaluation Metric (1–5) | `LLM-only` (`Sonnet 5.5`) | **`LLM + KG` (`Haiku 5.5`)** | **Gain vs. `Sonnet 5.5`** |
+|---|---:|---:|---:|
+| **Quantitative Accuracy** | 3.067 | **3.500** | **+0.433** |
+| **Experimental Actionability** | 3.433 | **3.633** | **+0.200** |
+| **Multi-Hop Faithfulness** | **3.733** | 3.267 | −0.466 |
+| **Provenance / No Hallucination** | 2.767 | **3.933** | **+1.166** |
+| **Abstention & Transfer** | 3.500 | **4.500** | **+1.000** |
+| **Overall Pairwise Wins (30 Qs)** | 12 (40.0%) | **18 (60.0%)** | **+6 wins** |
+
+| Tier / Split | Total | `Haiku 5.5 + KG` Wins | `Sonnet 5.5 Only` Wins | Key Insight |
+|---|---:|---:|---:|---|
+| **`in_graph`** | 15 | **14 (93%)** | 1 | **14 / 14 (100%)** on answerable corpus questions (`IG01–IG14`); `Sonnet 5.5` won only `IG15` (unanswerable control) via tighter premise critique |
+| **`tier_1_in_distribution`** | 6 | 1 | **5** | Unseen studies on commercial alloys where `Sonnet 5.5` uses parametric textbook knowledge while `Haiku + KG` strictly reports only what is in the graph |
+| **`tier_2_unseen_alloy_same_family`** | 5 | 0 | **5** | `Sonnet 5.5` already knows commercial recipes (e.g., IN939 4-step HT, A286 900–980 °C), whereas `Haiku + KG` rightly discloses the alloy is absent from the KG |
+| **`tier_3_out_of_family`** | 4 | **3 (75%)** | 1 | Stricter corpus-abstention + clearly separated general context |
+
+![Stronger-Baseline Ablation: Sonnet 5.5 vs Haiku 5.5 + KG](figures/benchmark_sonnet_vs_haikukg.png)
+
+**Takeaway**: Even against a **20× more expensive `Sonnet 5.5` baseline** under an independent **`Opus 5.5` judge**, **`Haiku 5.5 + KG` still wins 18 / 30 overall (60%) and 14 / 14 (100%) on answerable corpus questions**, outperforming `Sonnet 5.5` on **Provenance (+1.17)**, **Abstention (+1.00)**, **Quantitative Accuracy (+0.43)**, and **Experimental Actionability (+0.20)**. Where `Sonnet 5.5` pulls ahead (`tier_1` and `tier_2` unseen commercial alloys), the gap reflects `Sonnet 5.5`'s stronger parametric knowledge rather than a retrieval flaw—pointing directly to pairing `Sonnet 5.5` itself with the KG (or routing unseen alloys to `Sonnet`) when full-corpus recall isn't yet ingested.
+
+---
+
 ## 4. Inspecting the Results & LLM Outputs
 
 All outputs for review are tracked under `tetrahedron_kg/results/`:
-- **2-Arm LLM Outputs (all 30 questions, both arms)**: [`tetrahedron_kg/results/benchmark/benchmark_results.json`](../tetrahedron_kg/results/benchmark/benchmark_results.json)
-- **Judge Scores & Rationales (`claude-sonnet-5-5`)**: [`tetrahedron_kg/results/benchmark/auto_judge_summary.json`](../tetrahedron_kg/results/benchmark/auto_judge_summary.json)
+- **2-Arm LLM Outputs (Haiku vs. Haiku+KG, Sonnet Judge)**: [`tetrahedron_kg/results/benchmark/benchmark_results.json`](../tetrahedron_kg/results/benchmark/benchmark_results.json) & [`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark/auto_judge_summary.json)
+- **2-Arm LLM Outputs (Sonnet 5.5 vs. Haiku 5.5+KG, Opus 5.5 Judge)**: [`tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/benchmark_results.json`](../tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/benchmark_results.json), [`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/auto_judge_summary.json), & [`blinded_judge_ui.html`](../tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/blinded_judge_ui.html)
 - **Blinded Human Expert Judging UI & CSV**: [`tetrahedron_kg/results/benchmark/blinded_judge_ui.html`](../tetrahedron_kg/results/benchmark/blinded_judge_ui.html) and [`blinded_judge_sheet.csv`](../tetrahedron_kg/results/benchmark/blinded_judge_sheet.csv) (unblinding key in [`blind_key.json`](../tetrahedron_kg/results/benchmark/blind_key.json))
 - **5-Paper Expert Seed KG + QA Records**: [`tetrahedron_kg/results/seed_kg/kg_viewer.html`](../tetrahedron_kg/results/seed_kg/kg_viewer.html), [`kg_nodes_edges.json`](../tetrahedron_kg/results/seed_kg/kg_nodes_edges.json), [`kg.graphml`](../tetrahedron_kg/results/seed_kg/kg.graphml), and `tetrahedron_kg/results/seed_kg/per_paper/*.json`
 - **Full 142-Paper Consolidated KG**: [`tetrahedron_kg/results/consolidated_kg/triplets.csv`](../tetrahedron_kg/results/consolidated_kg/triplets.csv) and [`kg_nodes_edges.json.gz`](../tetrahedron_kg/results/consolidated_kg/kg_nodes_edges.json.gz). To regenerate the interactive HTML viewer for the full 142-paper graph locally:

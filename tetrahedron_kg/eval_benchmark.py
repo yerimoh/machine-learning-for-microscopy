@@ -86,13 +86,19 @@ def _format_kg_answer_text(kg_res: dict) -> str:
     return "\n\n".join(parts) if parts else "No relevant paths found in the KG."
 
 
-def _run_single_question(q_item: dict, kg: dict, client: ClaudeClient) -> dict:
+def _run_single_question(
+    q_item: dict,
+    kg: dict,
+    client: ClaudeClient,
+    llm_only_client: ClaudeClient | None = None,
+) -> dict:
     question = q_item["question"]
     mode = q_item.get("query_mode", "transfer")
     target_mat = q_item.get("target_material")
+    arm1_client = llm_only_client or client
 
     # Arm 1: LLM-only (no KG)
-    llm_only_text = client.complete_text(
+    llm_only_text = arm1_client.complete_text(
         system_prompt=LLM_ONLY_SYSTEM_PROMPT,
         user_prompt=question,
         max_tokens=4096,
@@ -430,6 +436,7 @@ def run_benchmark(
     workers: int = 4,
     auto_judge: bool = False,
     judge_client: ClaudeClient | None = None,
+    llm_only_client: ClaudeClient | None = None,
 ) -> dict:
     """Run the 2-arm (LLM-only vs. LLM+KG) benchmark and export blinded judging artifacts."""
     kg = load_kg(kg_path)
@@ -443,11 +450,22 @@ def run_benchmark(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    arm1_client = llm_only_client or client
+    models_used = {
+        "llm_only": arm1_client.model,
+        "llm_kg": client.model,
+        "judge": (judge_client or client).model if auto_judge else None,
+    }
+
     results: list[dict] = []
     total_q = len(questions)
-    print(f"=== 2-Arm Benchmark: {total_q} questions (subset={subset}, workers={max(1, workers)}) ===", flush=True)
+    print(
+        f"=== 2-Arm Benchmark: {total_q} questions (subset={subset}, "
+        f"llm_only={models_used['llm_only']}, llm_kg={models_used['llm_kg']}, workers={max(1, workers)}) ===",
+        flush=True,
+    )
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        futs = {pool.submit(_run_single_question, q, kg, client): q["id"] for q in questions}
+        futs = {pool.submit(_run_single_question, q, kg, client, arm1_client): q["id"] for q in questions}
         for idx, fut in enumerate(as_completed(futs), 1):
             res = fut.result()
             results.append(res)
@@ -459,7 +477,7 @@ def run_benchmark(
 
     results.sort(key=lambda x: x["id"])
     (output_dir / "benchmark_results.json").write_text(
-        json.dumps({"count": len(results), "results": results}, indent=2, ensure_ascii=False) + "\n",
+        json.dumps({"count": len(results), "models": models_used, "results": results}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
 
@@ -467,6 +485,7 @@ def run_benchmark(
 
     summary = {
         "questions_evaluated": len(results),
+        "models": models_used,
         "results_path": str(output_dir / "benchmark_results.json"),
         "blinded_csv": str(output_dir / "blinded_judge_sheet.csv"),
         "blinded_html": str(output_dir / "blinded_judge_ui.html"),
@@ -475,6 +494,7 @@ def run_benchmark(
     if auto_judge:
         jc = judge_client or client
         judge_summary = _run_auto_judge(blinded_items, blind_key, jc, workers=workers)
+        judge_summary["models"] = models_used
         (output_dir / "auto_judge_summary.json").write_text(
             json.dumps(judge_summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
