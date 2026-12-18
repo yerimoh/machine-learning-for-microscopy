@@ -40,12 +40,12 @@
 \begin{center}
   {\Large\bfseries\color{accent} Automated Expert-Style Multimodal Question Generation and Materials Tetrahedron Knowledge Graph Construction for Superalloys\par}
   \vspace{3.5pt}
-  {\normalsize\bfseries Yerim Oh$^{1,*}$, Mohd Zaki$^{2,*}$, and Faizan Hijazi$^{2}$\par}
+  {\normalsize\bfseries Yerim Oh$^{1,*}$, Mohd Zaki$^{2,*}$, and Faizan Hijazi$^{2,\dagger}$\par}
   \vspace{1.5pt}
   {\footnotesize\color{muted}
     $^{1}$Seoul National University, South Korea (\texttt{yerim.oh@vision.snu.ac.kr}) \quad
     $^{2}$Johns Hopkins University, USA (\texttt{mzaki4@jh.edu}, \texttt{fhijazi3@jh.edu})\par
-    $^{*}$Co-first authors (equal contribution)
+    $^{*}$Co-first authors (equal contribution) \quad $^{\dagger}$Experimental domain expert (expert question annotation)
   \par}
 \end{center}
 \vspace{2pt}
@@ -62,7 +62,7 @@ In materials science, critical mechanistic links along the Materials Tetrahedron
 
 Literature knowledge graphs are the natural remedy, but existing ones do not capture what micrographs show. Buehler~\cite{buehler2024} turned 1,000 materials papers into a 12,319-node graph, yet from text alone and judged by graph statistics, not ground truth. MicroWorld~\cite{li2026microworld} lifts MicroVQA accuracy from 48.8\% to 67.1\% with a microscopy graph, but for biomedical images and with facts taken from captions, not image content. Neither follows the PSPP chain, ties a figure to its sample and processing, or is tested on experimentalists' questions; our pipeline targets this gap.
 
-We collected \textbf{39 unique expert questions} (28 deduplicated figures) annotated by a materials domain expert across 5 superalloy papers via a custom XML-and-figure annotation dashboard, then partitioned all \textbf{159 Elsevier XML papers} cleanly to prevent evaluation leakage (Table~\ref{tab:split}).
+We collected \textbf{39 unique expert questions} (28 deduplicated figures) annotated by a materials domain expert (F.H.) across 5 superalloy papers via a custom XML-and-figure annotation dashboard, then partitioned all \textbf{159 Elsevier XML papers} cleanly to prevent evaluation leakage (Table~\ref{tab:split}).
 
 \begin{table}[h!]
 \centering
