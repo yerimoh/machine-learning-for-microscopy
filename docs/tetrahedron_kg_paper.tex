@@ -99,7 +99,7 @@ Stratified Holdout & 15 & Never ingested: Tier 1 in-dist.\ (6), Tier 2 unseen Ni
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.96\textwidth]{figures/benchmark_hackathon.png}
+  \includegraphics[width=0.94\textwidth]{figures/benchmark_hackathon.png}
   \caption{Leakage-free, XML-reference-grounded 15-question benchmark (zero overlap with the 5 expert seed papers; blinded \texttt{claude-opus-5-5} judge). \textbf{LLM+KG wins 15/15 (100\%)}: 10/10 single-paper \texttt{auto\_kg} and 5/5 multi-paper synthesis questions, with +1.73 gains on Quantitative Accuracy, Experimental Actionability, and Multi-Hop Faithfulness.}
   \label{fig:hackathon}
 \end{figure*}
@@ -162,14 +162,34 @@ Abstention/Transfer & 3.20 & 4.47 & \textbf{4.80} & 3.50 & \textbf{4.50} \\
 {\raggedright\tiny *Judged by \texttt{Opus 5.5} against \texttt{Sonnet 5.5}. $^\dagger$14/14 (100\%) on answerable corpus Qs; \texttt{Sonnet} won only the unanswerable control and unseen commercial alloys (Tiers 1--2) via parametric recall.\par}
 \end{table}
 
-\textbf{Qualitative Highlights \& Error Analysis.} On grounded protocols, \texttt{LLM+KG} retrieved exact parameters such as solution annealing at $1225\,^\circ\mathrm{C}$ with $-5\,^\circ\mathrm{C/min}$ slow cooling for GB serrations (\texttt{S0925838824037198}), $\mathrm{GND}\approx 3.1\times 10^{14}\,\mathrm{m}^{-2}$ at $\sim 5\,\mu\mathrm{m}$ depth in USRP Inconel~718 (\texttt{S2238785423001229}), and $\sim 19\,\mathrm{at\%}$ Pt surface concentration vs.\ $\sim 10\,\mathrm{at\%}$ in $\gamma'_1$ (\texttt{S0925838824044591}). On Tier~3 out-of-family controls (Co-Ni L1$_2$, HfTaTi, Fe,Cr-rich Ni$_3$Al), strict mode cleanly abstained with zero fabricated numbers. The primary holdout failure mode occurred on Fe-Ni alloy \texttt{A286} (\texttt{HO11}), where analogous transfer proposed Ni-base solution temperatures ($1030\text{--}1100\,^\circ\mathrm{C}$) above typical Fe-Ni \texttt{A286} ($\sim 980\,^\circ\mathrm{C}$)—motivating sub-family-aware transfer filtering.
+\textbf{Qualitative Highlights \& Error Analysis.} On grounded protocols, \texttt{LLM+KG} retrieved exact parameters such as $1225\,^\circ\mathrm{C}$ / $-5\,^\circ\mathrm{C/min}$ slow cooling for GB serrations (\texttt{S0925838824037198}), $\mathrm{GND}\approx 3.1\times 10^{14}\,\mathrm{m}^{-2}$ in USRP Inconel~718 (\texttt{S2238785423001229}), and $\sim 19\,\mathrm{at\%}$ Pt surface vs.\ $\sim 10\,\mathrm{at\%}$ in $\gamma'_1$ (\texttt{S0925838824044591}). Across unseen holdout tiers (\texttt{Haiku+KG} vs.\ \texttt{Haiku}), \texttt{LLM+KG} won \textbf{4/6} on Tier~1, \textbf{4/5} on Tier~2, and \textbf{4/4 (100\%)} on Tier~3 out-of-family abstention controls; the main failure mode was Fe-Ni \texttt{A286} (\texttt{HO11}), where Ni-base transfer overshot $\sim 980\,^\circ\mathrm{C}$.
+
+\begin{table}[h!]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Answer length audit across KG generation and evaluation arms (words).}
+\label{tab:lengths}
+\begin{tabularx}{\columnwidth}{@{}X r r r r@{}}
+\toprule
+\textbf{Dataset / Arm} & \textbf{N} & \textbf{Med.} & \textbf{Mean} & \textbf{Min--Max} \\
+\midrule
+KG Build QA (142 papers) & 1,174 & \textbf{230} & 237.6 & 85--557 \\
+Hackathon: LLM-only & 15 & \textbf{215} & 213.9 & 187--250 \\
+Hackathon: LLM+KG (Narr.) & 15 & \textbf{380} & 393.1 & 320--475 \\
+Hackathon: LLM+KG (Full) & 15 & \textbf{629} & 624.3 & 497--717 \\
+30-Q Eval: LLM-only & 30 & \textbf{628} & 587.2 & 247--953 \\
+30-Q Eval: LLM+KG (Narr./Full) & 30 & \textbf{694/927} & 655/860 & 366--1,236 \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Answer Length Audit \& Verification}
-Auditing all \textbf{1,174 unique QA answers} embedded in the 142-paper KG confirms a clean unimodal distribution (median \textbf{230 words}, mean 237.6, IQR 193--270, range 85--557; Fig.~\ref{fig:lengths}a) with zero truncated generations. Across the 15-Q hackathon benchmark, all 30 generated answers terminated cleanly (\texttt{max\_tokens=4096}, 0 judge parse fallbacks): \texttt{LLM-only} median is 215w (187--250w), while \texttt{LLM+KG} narrative median is 380w (320--475w) and full output with appended KG provenance chains/paths is 629w (497--717w) (Fig.~\ref{fig:lengths}b). On the 30-Q benchmark, \texttt{LLM+KG} narrative length (median 694w) closely tracks \texttt{LLM-only} (628w), with structured provenance adding $\sim$205w.
+Auditing all \textbf{1,174 unique QA answers} in the 142-paper KG confirms a clean unimodal distribution (median \textbf{230w}, IQR 193--270; Table~\ref{tab:lengths}, Fig.~\ref{fig:lengths}a) with zero truncated generations. Across the 15-Q hackathon benchmark, all 30 answers terminated cleanly (\texttt{max\_tokens=4096}, 0 judge fallbacks): \texttt{LLM-only} median is 215w, while \texttt{LLM+KG} narrative is 380w and full output with KG provenance paths is 629w (Fig.~\ref{fig:lengths}b).
 
 \begin{figure*}[b]
   \centering
-  \includegraphics[width=0.96\textwidth]{figures/answer_length_distributions.png}
+  \includegraphics[width=0.94\textwidth]{figures/answer_length_distributions.png}
   \caption{Answer word-count distributions: (a) 1,174 unique KG-build QA answers across 142 papers (median 230w, zero truncated generations); (b) evaluation answer lengths separating synthesized narrative from appended KG provenance paths.}
   \label{fig:lengths}
 \end{figure*}
@@ -177,6 +197,6 @@ Auditing all \textbf{1,174 unique QA answers} embedded in the 142-paper KG confi
 \section{Conclusion \& Future Work}
 Bootstrapping multimodal VLM question generation from just 39 expert annotations enables scalable construction of a 142-paper Materials Tetrahedron KG that dramatically improves quantitative grounding, experimental actionability, and provenance—even enabling \texttt{Haiku 5.5+KG} to outperform a 20$\times$ costlier \texttt{Sonnet 5.5} baseline on corpus-grounded questions.
 
-\textbf{Future Work.} Next steps to further isolate KG value include: (1) a \textbf{4-arm length-matched benchmark} comparing \texttt{LLM-only}, \texttt{Plain RAG} (text+captions), \texttt{Plain RAG + VLM figure descriptions}, and \texttt{LLM+KG} at matched input token budgets and output word counts; (2) a \textbf{full-paper upper-bound reference} for single-paper questions contrasted with multi-paper synthesis; and (3) extending the KG schema to explicitly capture \textbf{scientific claims, supporting evidence, and rejected hypotheses}. Code, KG exports, blinded judging UIs, and full results are available at \url{https://github.com/yerimoh/machine-learning-for-microscopy} (PR~\#2).
+\textbf{Future Work.} Next steps to further isolate KG value include: (1) a \textbf{4-arm length-matched benchmark} comparing \texttt{LLM-only}, \texttt{Plain RAG} (text+captions), \texttt{Plain RAG + VLM figure descriptions}, and \texttt{LLM+KG} at matched input token budgets and output word counts; (2) a \textbf{full-paper upper-bound reference} for single-paper questions contrasted with multi-paper synthesis; and (3) extending the KG schema to explicitly capture \textbf{scientific claims, supporting evidence, and rejected hypotheses}. Code, KG exports, blinded judging UIs, and full results are available at \url{https://github.com/yerimoh/machine-learning-for-microscopy}.
 
 \end{document}
