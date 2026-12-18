@@ -12,8 +12,7 @@
 \usepackage{xcolor}
 \usepackage{titlesec}
 \usepackage{enumitem}
-\usepackage{stfloats}
-\usepackage{flushend}
+\usepackage{cuted}
 \usepackage[font=footnotesize,labelfont=bf,skip=3pt]{caption}
 \usepackage[hidelinks]{hyperref}
 
@@ -138,11 +137,11 @@ Abstention \& Transfer & 3.27 & \textbf{3.60} & \textbf{+0.33} \\
 \section{30-Q Tiered Benchmark \& Stronger-Model Ablation}
 We also evaluated 30 questions spanning 15 \texttt{in\_graph} and 15 unseen \texttt{holdout} papers (Tiers 1--3), comparing: (a) \texttt{Haiku 5.5} vs.\ \texttt{Haiku 5.5+KG} (v1 BFS vs.\ v2 IDF+Multi-Hop, \texttt{Sonnet 5.5} judge), and (b) a \textbf{20$\times$ costlier \texttt{Sonnet 5.5}} LLM-only baseline vs.\ \texttt{Haiku 5.5+KG} (\texttt{Opus 5.5} judge; Table~\ref{tab:30q}).
 
-\begin{table}[h!]
+\noindent\begin{minipage}{\columnwidth}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
-\caption{30-Q benchmark: retrieval ablation (v1$\rightarrow$v2) \& stronger-model ablation.}
+\captionof{table}{30-Q benchmark: retrieval ablation (v1$\rightarrow$v2) \& stronger-model ablation.}
 \label{tab:30q}
 \begin{tabularx}{\columnwidth}{@{}X r r r r r@{}}
 \toprule
@@ -160,7 +159,7 @@ Abstention/Transfer & 3.20 & 4.47 & \textbf{4.80} & 3.50 & \textbf{4.50} \\
 \end{tabularx}
 \vspace{1pt}
 {\raggedright\tiny *Judged by \texttt{Opus 5.5} against \texttt{Sonnet 5.5}. $^\dagger$14/14 (100\%) on answerable corpus Qs; \texttt{Sonnet} won only the unanswerable control and unseen commercial alloys (Tiers 1--2) via parametric recall.\par}
-\end{table}
+\end{minipage}\par\vspace{4pt}
 
 \textbf{Qualitative Highlights \& Error Analysis.} On grounded protocols, \texttt{LLM+KG} retrieved exact parameters such as $1225\,^\circ\mathrm{C}$ / $-5\,^\circ\mathrm{C/min}$ slow cooling for GB serrations (\texttt{S0925838824037198}), $\mathrm{GND}\approx 3.1\times 10^{14}\,\mathrm{m}^{-2}$ in USRP Inconel~718 (\texttt{S2238785423001229}), and $\sim 19\,\mathrm{at\%}$ Pt surface vs.\ $\sim 10\,\mathrm{at\%}$ in $\gamma'_1$ (\texttt{S0925838824044591}). Across unseen holdout tiers (\texttt{Haiku+KG} vs.\ \texttt{Haiku}), \texttt{LLM+KG} won \textbf{4/6} on Tier~1, \textbf{4/5} on Tier~2, and \textbf{4/4 (100\%)} on Tier~3 out-of-family abstention controls; the main failure mode was Fe-Ni \texttt{A286} (\texttt{HO11}), where Ni-base transfer overshot $\sim 980\,^\circ\mathrm{C}$.
 
@@ -187,16 +186,17 @@ Hackathon: LLM+KG (Full) & 15 & \textbf{629} & 624.3 & 497--717 \\
 \section{Answer Length Audit \& Verification}
 Auditing all \textbf{1,174 unique QA answers} in the 142-paper KG confirms a clean unimodal distribution (median \textbf{230w}, IQR 193--270; Table~\ref{tab:lengths}, Fig.~\ref{fig:lengths}a) with zero truncated generations. Across the 15-Q hackathon benchmark, all 30 answers terminated cleanly (\texttt{max\_tokens=4096}, 0 judge fallbacks): \texttt{LLM-only} median is 215w, while \texttt{LLM+KG} narrative is 380w and full output with KG provenance paths is 629w (Fig.~\ref{fig:lengths}b).
 
-\begin{figure*}[b]
-  \centering
-  \includegraphics[width=0.94\textwidth]{figures/answer_length_distributions.png}
-  \caption{Answer word-count distributions: (a) 1,174 unique KG-build QA answers across 142 papers (median 230w, zero truncated generations); (b) evaluation answer lengths separating synthesized narrative from appended KG provenance paths.}
-  \label{fig:lengths}
-\end{figure*}
-
 \section{Conclusion \& Future Work}
 Bootstrapping multimodal VLM question generation from just 39 expert annotations enables scalable construction of a 142-paper Materials Tetrahedron KG that dramatically improves quantitative grounding, experimental actionability, and provenance—even enabling \texttt{Haiku 5.5+KG} to outperform a 20$\times$ costlier \texttt{Sonnet 5.5} baseline on corpus-grounded questions.
 
 \textbf{Future Work.} Next steps to further isolate KG value include: (1) a \textbf{4-arm length-matched benchmark} comparing \texttt{LLM-only}, \texttt{Plain RAG} (text+captions), \texttt{Plain RAG + VLM figure descriptions}, and \texttt{LLM+KG} at matched input token budgets and output word counts; (2) a \textbf{full-paper upper-bound reference} for single-paper questions contrasted with multi-paper synthesis; and (3) extending the KG schema to explicitly capture \textbf{scientific claims, supporting evidence, and rejected hypotheses}. Code, KG exports, blinded judging UIs, and full results are available at \url{https://github.com/yerimoh/machine-learning-for-microscopy}.
+
+\begin{strip}
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/answer_length_distributions.png}\par
+  \vspace{3pt}
+  \captionof{figure}{Answer word-count distributions: (a) 1,174 unique KG-build QA answers across 142 papers (median 230w, zero truncated generations); (b) evaluation answer lengths separating synthesized narrative from appended KG provenance paths.}
+  \label{fig:lengths}
+\end{strip}
 
 \end{document}
