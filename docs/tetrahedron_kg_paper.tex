@@ -58,7 +58,7 @@
 ]
 
 \section{Introduction \& Corpus Partitioning}
-The Materials Tetrahedron (\textit{Processing} $\rightarrow$ \textit{Structure} $\rightarrow$ \textit{Properties} $\rightarrow$ \textit{Performance}) is the organizing backbone of materials science: designing an alloy means reasoning along this chain~\cite{olson1997}. Yet the evidence for each link is never reported in one place. It is scattered across text, tables, and images~\cite{hira2024}: microscopy panels (SEM, EBSD-KAM, TEM, STEM-EDXS), XRD/property plots, captions, and body text. Standard LLMs without structured literature grounding frequently hallucinate heat-treatment schedules, phase compositions, or fail to abstain on unseen alloy systems.
+In materials science, critical mechanistic links along the Materials Tetrahedron (\textit{Processing} $\rightarrow$ \textit{Structure} $\rightarrow$ \textit{Properties} $\rightarrow$ \textit{Performance}) are distributed across microscopy panels (SEM, EBSD-KAM, TEM, STEM-EDXS), XRD/property plots, captions, and body text. Standard LLMs without structured literature grounding frequently hallucinate heat-treatment schedules, phase compositions, or fail to abstain on unseen alloy systems.
 
 Literature knowledge graphs are the natural remedy, but existing ones do not capture what micrographs show. Buehler~\cite{buehler2024} turned 1,000 materials papers into a 12,319-node graph, yet from text alone and judged by graph statistics, not ground truth. MicroWorld~\cite{li2026microworld} lifts MicroVQA accuracy from 48.8\% to 67.1\% with a microscopy graph, but for biomedical images and with facts taken from captions, not image content. Neither follows the PSPP chain, ties a figure to its sample and processing, or is tested on experimentalists' questions; our pipeline targets this gap.
 
@@ -101,7 +101,7 @@ Stratified Holdout & 15 & Never ingested: Tier 1 in-dist.\ (6), Tier 2 unseen Ni
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.69\textwidth]{figures/benchmark_hackathon.png}
+  \includegraphics[width=0.78\textwidth]{figures/benchmark_hackathon.png}
   \caption{Leakage-free, XML-reference-grounded 15-question benchmark (zero overlap with the 5 expert seed papers; blinded \texttt{claude-opus-5-5} judge). \textbf{LLM+KG wins 15/15 (100\%)}: 10/10 single-paper \texttt{auto\_kg} and 5/5 multi-paper synthesis questions, with +1.73 gains on Quantitative Accuracy, Experimental Actionability, and Multi-Hop Faithfulness.}
   \label{fig:hackathon}
 \end{figure*}
@@ -198,15 +198,13 @@ Bootstrapping multimodal VLM question generation from just 39 expert annotations
 {\scriptsize
 \begin{thebibliography}{9}
 \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-\bibitem{olson1997} G.~B.~Olson, ``Computational Design of Hierarchically Structured Materials,'' \textit{Science} 277(5330), 1237--1242, 1997.
-\bibitem{hira2024} K.~Hira, M.~Zaki, D.~Sheth, Mausam, and N.~M.~A.~Krishnan, ``Reconstructing Materials Tetrahedron: Challenges in Materials Information Extraction,'' \textit{Digital Discovery}, 2024, doi:10.1039/D4DD00032C.
 \bibitem{buehler2024} M.~J.~Buehler, ``Accelerating Scientific Discovery with Generative Knowledge Extraction, Graph-Based Representation, and Multimodal Intelligent Graph Reasoning,'' arXiv:2403.11996, 2024.
 \bibitem{li2026microworld} M.~Li, R.~He, C.~Ma, W.~Tan, and B.~Yan, ``MicroWorld: Empowering Multimodal Large Language Models to Bridge the Microscopic Domain Gap with Multimodal Attributed Property Graph,'' arXiv:2605.10120, 2026.
 \end{thebibliography}}
 
 \begin{strip}
   \centering
-  \includegraphics[width=0.69\textwidth]{figures/answer_length_distributions.png}\par
+  \includegraphics[width=0.78\textwidth]{figures/answer_length_distributions.png}\par
   \vspace{3pt}
   \captionof{figure}{Answer word-count distributions: (a) 1,174 unique KG-build QA answers across 142 papers (median 230w, zero truncated generations); (b) evaluation answer lengths separating synthesized narrative from appended KG provenance paths.}
   \label{fig:lengths}
