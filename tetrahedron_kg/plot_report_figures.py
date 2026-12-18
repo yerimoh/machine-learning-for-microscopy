@@ -413,6 +413,113 @@ def plot_sonnet_vs_haikukg(sonnet_bench: dict, out_path: Path) -> None:
     plt.close(fig)
 
 
+def plot_answer_length_distributions(
+    kg: dict,
+    hk_results: dict,
+    bench_results: dict,
+    out_path: Path,
+) -> None:
+    set_font(size=20, family="Arial", weight="bold")
+
+    # Panel A data: unique (paper_id, question) QA answers stored in consolidated KG
+    seen: dict[tuple[str, str], str] = {}
+    for e in kg.get("edges", []):
+        for p in e.get("provenance", []):
+            ans = (p.get("answer") or "").strip()
+            if not ans:
+                continue
+            key = (str(p.get("paper_id", "")), str(p.get("question", "") or ans[:80]))
+            if key not in seen or len(ans) > len(seen[key]):
+                seen[key] = ans
+    kg_words = [len(a.split()) for a in seen.values()]
+
+    def _split_narr(ans: str) -> int:
+        return len(ans.split("KG Multi-Hop PSPP Chains:")[0].split("KG Evidence Paths:")[0].split())
+
+    hk_rows = hk_results["results"]
+    b_rows = bench_results["results"]
+
+    groups = [
+        ("Hackathon (15 Qs)\nLLM-only", [len(r["llm_only_answer"].split()) for r in hk_rows], "#94a3b8"),
+        ("Hackathon (15 Qs)\nLLM+KG (Narr.)", [_split_narr(r["llm_kg_answer"]) for r in hk_rows], "#60a5fa"),
+        ("Hackathon (15 Qs)\nLLM+KG (Full)", [len(r["llm_kg_answer"].split()) for r in hk_rows], "#2563eb"),
+        ("30-Q Eval (30 Qs)\nLLM-only", [len(r["llm_only_answer"].split()) for r in b_rows], "#cbd5e1"),
+        ("30-Q Eval (30 Qs)\nLLM+KG (Narr.)", [_split_narr(r["llm_kg_answer"]) for r in b_rows], "#93c5fd"),
+        ("30-Q Eval (30 Qs)\nLLM+KG (Full)", [len(r["llm_kg_answer"].split()) for r in b_rows], "#1d4ed8"),
+    ]
+
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(24, 9.0), dpi=200, gridspec_kw={"width_ratios": [1.0, 1.25]}
+    )
+
+    # Panel A: Histogram of KG QA answer lengths
+    med_kg = float(np.median(kg_words))
+    mean_kg = float(np.mean(kg_words))
+    ax1.hist(kg_words, bins=26, color="#2563eb", alpha=0.82, edgecolor="#1e3a8a", linewidth=1.2)
+    ax1.axvline(med_kg, color="#dc2626", linestyle="--", linewidth=2.5, label=f"Median = {med_kg:.0f} words")
+    ax1.axvline(mean_kg, color="#0f172a", linestyle=":", linewidth=2.5, label=f"Mean = {mean_kg:.1f} words")
+    ax1.set_xlabel("Answer Length (Words)")
+    ax1.set_ylabel("Number of Unique KG QA Answers")
+    ax1.set_title(f"(a) KG Build QA Answers (n = {len(kg_words):,})", pad=14)
+    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+    _style_axis(ax1)
+    ax1.legend(loc="upper right", frameon=False)
+
+    # Panel B: Horizontal boxplots + jittered points of eval answer lengths
+    data = [g[1] for g in groups]
+    labels = [g[0] for g in groups]
+    colors = [g[2] for g in groups]
+    positions = np.arange(len(groups))
+
+    bp = ax2.boxplot(
+        data,
+        positions=positions,
+        vert=False,
+        widths=0.52,
+        patch_artist=True,
+        showfliers=False,
+        medianprops={"color": "#0f172a", "linewidth": 2.4},
+        whiskerprops={"color": "#334155", "linewidth": 1.6},
+        capprops={"color": "#334155", "linewidth": 1.6},
+        boxprops={"edgecolor": "#1e293b", "linewidth": 1.5},
+    )
+    for patch, col in zip(bp["boxes"], colors):
+        patch.set_facecolor(col)
+        patch.set_alpha(0.75)
+
+    rng = np.random.default_rng(42)
+    for i, vals in enumerate(data):
+        jitter = rng.uniform(-0.14, 0.14, size=len(vals))
+        ax2.scatter(vals, np.full(len(vals), i) + jitter, color="#0f172a", s=24, alpha=0.55, zorder=3)
+        ax2.text(
+            max(vals) + 22,
+            i,
+            f"med={int(round(float(np.median(vals))))}w",
+            va="center",
+            ha="left",
+            fontsize=15,
+            fontweight="bold",
+            color="#0f172a",
+        )
+
+    ax2.set_yticks(positions)
+    ax2.set_yticklabels(labels)
+    ax2.invert_yaxis()
+    ax2.set_xlim(0, 1460)
+    ax2.set_xlabel("Answer Length (Words)")
+    ax2.set_title("(b) Evaluation Answer Lengths (Narrative vs. Full)", pad=14)
+    ax2.grid(axis="x", linestyle="--", alpha=0.35)
+    _style_axis(ax2)
+
+    fig.suptitle(
+        "Answer Length Distributions: Knowledge Graph QA Generation vs. Evaluation Benchmarks",
+        y=1.02,
+    )
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     bench = json.loads((RESULTS_DIR / "benchmark" / "auto_judge_summary.json").read_text(encoding="utf-8"))
@@ -431,6 +538,13 @@ def main() -> None:
     if hk_path.is_file():
         hk_bench = json.loads(hk_path.read_text(encoding="utf-8"))
         plot_hackathon_benchmark(hk_bench, FIG_DIR / "benchmark_hackathon.png")
+
+    hk_res_path = RESULTS_DIR / "benchmark_hackathon" / "benchmark_results.json"
+    bench_res_path = RESULTS_DIR / "benchmark" / "benchmark_results.json"
+    if hk_res_path.is_file() and bench_res_path.is_file():
+        hk_res = json.loads(hk_res_path.read_text(encoding="utf-8"))
+        bench_res = json.loads(bench_res_path.read_text(encoding="utf-8"))
+        plot_answer_length_distributions(kg, hk_res, bench_res, FIG_DIR / "answer_length_distributions.png")
 
     print("Generated figures in", FIG_DIR)
 

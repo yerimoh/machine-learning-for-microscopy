@@ -145,7 +145,25 @@ To test whether a **20× cheaper model grounded in the KG (`claude-haiku-5-5`)**
 
 ---
 
-## 5. Future Work
+## 5. Answer Length Distributions (KG Generation & Evaluation Benchmarks)
+
+To verify that neither KG-building QA answers nor evaluation outputs suffered from mid-generation truncation—and to report answer length alongside accuracy—we audited word-count distributions across all **1,174 unique QA answers** embedded in the 142-paper consolidated KG and across the evaluation arms:
+
+| Dataset / Arm | Count | Min | Median | Mean | Max | Notes |
+|---|---:|---:|---:|---:|---:|---|
+| **KG Build QA Answers (142 papers)** | 1,174 | 85 | **230** | 237.6 | 557 | IQR 193–270 words; zero truncated answers |
+| **Hackathon Eval (15 Qs) — `LLM-only`** | 15 | 187 | **215** | 213.9 | 250 | Concise narrative (target ~180w) |
+| **Hackathon Eval (15 Qs) — `LLM + KG` (Narrative)** | 15 | 320 | **380** | 393.1 | 475 | Synthesized narrative with inline citations |
+| **Hackathon Eval (15 Qs) — `LLM + KG` (Full)** | 15 | 497 | **629** | 624.3 | 717 | Includes appended `KG Multi-Hop PSPP Chains` + `KG Evidence Paths` |
+| **30-Q Eval — `LLM-only` (`Haiku 5.5`)** | 30 | 247 | **628** | 587.2 | 953 | Unconstrained length |
+| **30-Q Eval — `LLM + KG` (Narrative / Full)** | 30 | 366 | **694 / 927** | 655.3 / 860.2 | 989 / 1,236 | Narrative-only closely matches `LLM-only`; provenance adds ~205 words |
+| **30-Q Ablation — `LLM-only` (`Sonnet 5.5`)** | 30 | 146 | **518** | 525.8 | 909 | Stronger baseline without KG |
+
+![Answer Length Distributions: KG QA Generation vs Evaluation Benchmarks](figures/answer_length_distributions.png)
+
+---
+
+## 6. Future Work
 
 To further isolate the contribution of the structured Materials Tetrahedron KG against strong text-retrieval baselines and deepen scientific reasoning:
 - **4-Arm Length-Matched Benchmark**: Compare `LLM-only`, `Plain RAG` (text chunks + captions), `Plain RAG + VLM Figure Descriptions`, and `LLM + KG` under identical input token budgets and output word counts.
@@ -154,7 +172,7 @@ To further isolate the contribution of the structured Materials Tetrahedron KG a
 
 ---
 
-## 6. Inspecting the Results & LLM Outputs
+## 7. Inspecting the Results & LLM Outputs
 
 All outputs for review are tracked under `tetrahedron_kg/results/`:
 - **Leakage-Free Hackathon Benchmark (15 Qs, Reference-Grounded, Opus 5.5 Judge)**: [`tetrahedron_kg/results/benchmark_hackathon/benchmark_results.json`](../tetrahedron_kg/results/benchmark_hackathon/benchmark_results.json), [`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark_hackathon/auto_judge_summary.json), [`blinded_judge_ui.html`](../tetrahedron_kg/results/benchmark_hackathon/blinded_judge_ui.html), & [`hackathon_eval_questions.json`](../tetrahedron_kg/data/hackathon_eval_questions.json)
