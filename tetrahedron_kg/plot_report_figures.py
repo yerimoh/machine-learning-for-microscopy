@@ -21,7 +21,30 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from tetrahedron_kg.plot_style import set_font
+try:
+    from tetrahedron_kg.plot_style import set_font
+except ImportError:
+    def set_font(size=20, family="Arial", weight="bold"):
+        plt.rcParams.update({
+            "xtick.labelsize": size,
+            "ytick.labelsize": size,
+            "axes.labelsize": size,
+            "axes.titlesize": size,
+            "font.size": size,
+            "legend.title_fontsize": size,
+            "legend.fontsize": size,
+            "figure.titlesize": size,
+            "font.family": family,
+            "font.weight": weight,
+            "axes.labelweight": weight,
+            "axes.titleweight": weight,
+            "xtick.direction": "in",
+            "ytick.direction": "in",
+            "mathtext.fontset": "custom",
+            "mathtext.rm": family,
+            "mathtext.it": f"{family}:italic",
+            "mathtext.bf": f"{family}:bold",
+        })
 
 RESULTS_DIR = REPO_ROOT / "tetrahedron_kg" / "results"
 FIG_DIR = REPO_ROOT / "docs" / "figures"
@@ -37,11 +60,10 @@ V1_LLM_KG_SCORES = {
 
 
 def _style_axis(ax) -> None:
-    ax.tick_params(axis="both", which="both", direction="in", length=6, width=1.5)
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_linewidth(1.5)
-    ax.spines["bottom"].set_linewidth(1.5)
+    ax.tick_params(axis="both", which="both", direction="in", top=True, right=True, length=6, width=1.5)
+    for side in ("top", "right", "left", "bottom"):
+        ax.spines[side].set_visible(True)
+        ax.spines[side].set_linewidth(1.5)
     ax.set_axisbelow(True)
 
 
@@ -102,7 +124,7 @@ def plot_hackathon_benchmark(hk_bench: dict, out_path: Path) -> None:
     ax1.set_title("(a) Reference-Grounded Scores (15 Qs)", pad=14)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
     _style_axis(ax1)
-    ax1.legend(frameon=True, facecolor="white", edgecolor="#cbd5e1", loc="upper left")
+    ax1.legend(frameon=False, loc="upper left")
 
     # Panel B: Pairwise wins by split
     judgments = hk_bench["judgments"]
@@ -138,7 +160,7 @@ def plot_hackathon_benchmark(hk_bench: dict, out_path: Path) -> None:
     ax2.set_title("(b) Blinded Pairwise Wins", pad=14)
     ax2.grid(axis="x", linestyle="--", alpha=0.35)
     _style_axis(ax2)
-    ax2.legend(loc="center right", frameon=True, facecolor="white", edgecolor="#cbd5e1")
+    ax2.legend(loc="center right", frameon=False)
 
     ls = hk_bench.get("length_stats", {})
     tok_kg = ls.get("llm_kg_mean_est_input_tokens", 0)
@@ -189,7 +211,7 @@ def plot_benchmark_metrics(bench: dict, out_path: Path) -> None:
     ax.set_title("2-Arm Blinded Benchmark (30 Questions, Sonnet 5.5 Judge): LLM-only vs. LLM + KG", pad=16)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
     _style_axis(ax)
-    ax.legend(frameon=True, facecolor="white", edgecolor="#cbd5e1", loc="upper left")
+    ax.legend(frameon=False, loc="upper left")
     fig.tight_layout()
     fig.savefig(out_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
@@ -247,7 +269,7 @@ def plot_wins_by_tier_and_category(bench: dict, out_path: Path) -> None:
 
     _draw_stacked(ax1, tier_order, "tier", "(a) Pairwise Wins by Evaluation Tier")
     _draw_stacked(ax2, cat_order, "category", "(b) Pairwise Wins by Question Category")
-    ax2.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#cbd5e1")
+    ax2.legend(loc="lower right", frameon=False)
     fig.suptitle("Overall Pairwise Win Rate: LLM + KG 27/30 (90.0%) vs. LLM-only 3/30 (10.0%)", y=1.02)
     fig.tight_layout()
     fig.savefig(out_path, dpi=200, bbox_inches="tight")
@@ -350,7 +372,7 @@ def plot_sonnet_vs_haikukg(sonnet_bench: dict, out_path: Path) -> None:
     ax1.set_title("(a) Mean Scores: Sonnet 5.5 vs. Haiku 5.5 + KG", pad=14)
     ax1.grid(axis="y", linestyle="--", alpha=0.35)
     _style_axis(ax1)
-    ax1.legend(frameon=True, facecolor="white", edgecolor="#cbd5e1", loc="upper left")
+    ax1.legend(frameon=False, loc="upper left")
 
     judgments = sonnet_bench["judgments"]
     tier_order = [
@@ -383,7 +405,7 @@ def plot_sonnet_vs_haikukg(sonnet_bench: dict, out_path: Path) -> None:
     ax2.set_title("(b) Pairwise Wins by Tier (18/30 Haiku+KG)", pad=14)
     ax2.grid(axis="x", linestyle="--", alpha=0.35)
     _style_axis(ax2)
-    ax2.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#cbd5e1")
+    ax2.legend(loc="lower right", frameon=False)
 
     fig.suptitle("Stronger-Baseline Ablation (Opus 5.5 Judge): Sonnet 5.5 (20× Cost) vs. Haiku 5.5 + KG", y=1.02)
     fig.tight_layout()
