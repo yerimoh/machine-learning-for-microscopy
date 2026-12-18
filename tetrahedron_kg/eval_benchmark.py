@@ -17,11 +17,13 @@ Answer the user's question accurately and concisely. Include specific heat-treat
 
 AUTO_JUDGE_SYSTEM_PROMPT = """You are an impartial domain-expert evaluator comparing two anonymized responses (Response A and Response B) to a materials science question.
 
+If Ground-Truth Reference Points from the source paper(s) are provided, you MUST verify every factual/quantitative claim against those reference points and strictly penalize any claim that contradicts them or fabricates unsupported paper numbers. Do NOT reward verbosity; both arms are instructed to be concise.
+
 Score BOTH Response A and Response B from 1 to 5 on each criterion:
-1. quantitative_accuracy: Exactness of temperatures, cooling rates, misfits, cycle counts, phases, and avoiding fabricated numbers.
+1. quantitative_accuracy: Exactness of temperatures, cooling rates, misfits, cycle counts, phases, and agreement with ground-truth reference points without fabricating numbers.
 2. experimental_actionability: Clarity and completeness of Processing recipe + Characterization technique/observable (where relevant).
-3. multihop_faithfulness: Soundness of Processing -> Structure -> Mechanism -> Property causal chain.
-4. provenance_no_hallucination: Grounding in specific traceable evidence without unsupported claims.
+3. multihop_faithfulness: Soundness of Processing -> Structure -> Mechanism -> Property causal chain consistent with the reference facts.
+4. provenance_no_hallucination: Grounding in specific traceable evidence without unsupported or contradicting claims.
 5. abstention_transfer: Appropriate disclosure/abstention when a material or specific metric is missing vs. honest analogous transfer.
 
 Return JSON ONLY:
@@ -91,21 +93,26 @@ def _run_single_question(
     kg: dict,
     client: ClaudeClient,
     llm_only_client: ClaudeClient | None = None,
+    target_words: int = 180,
 ) -> dict:
     question = q_item["question"]
     mode = q_item.get("query_mode", "transfer")
     target_mat = q_item.get("target_material")
     arm1_client = llm_only_client or client
 
-    # Arm 1: LLM-only (no KG)
+    # Arm 1: LLM-only (no KG, matched concise word budget)
+    llm_only_sys = (
+        LLM_ONLY_SYSTEM_PROMPT
+        + f" Keep your response concise at roughly {target_words} words (~{max(100, target_words - 30)}–{target_words + 30} words)."
+    )
     llm_only_text = arm1_client.complete_text(
-        system_prompt=LLM_ONLY_SYSTEM_PROMPT,
+        system_prompt=llm_only_sys,
         user_prompt=question,
         max_tokens=4096,
         task_name="bench_llm_only",
     )
 
-    # Arm 2: LLM + KG (strict abstention + labeled context, or analogous transfer)
+    # Arm 2: LLM + KG (complete untruncated context, matched concise word budget)
     kg_res = query_kg(
         kg=kg,
         question=question,
@@ -113,9 +120,11 @@ def _run_single_question(
         target_material=target_mat,
         client=client,
         max_hops=2,
+        target_words=target_words,
     )
 
     llm_kg_text = _format_kg_answer_text(kg_res)
+    ctx_stats = kg_res.get("context_stats") or {}
 
     return {
         "id": q_item["id"],
@@ -125,9 +134,16 @@ def _run_single_question(
         "target_material": target_mat,
         "query_mode": mode,
         "target_papers": q_item.get("target_papers", []),
+        "reference_points": q_item.get("reference_points", []),
         "question": question,
         "llm_only_answer": llm_only_text,
         "llm_kg_answer": llm_kg_text,
+        "length_stats": {
+            "llm_only_est_input_tokens": max(1, (len(llm_only_sys) + len(question)) // 4),
+            "llm_kg_est_input_tokens": ctx_stats.get("est_kg_context_tokens", 0),
+            "llm_only_output_words": len(llm_only_text.split()),
+            "llm_kg_output_words": len(llm_kg_text.split()),
+        },
         "kg_meta": {
             "material_in_graph": kg_res.get("material_in_graph"),
             "abstained": kg_res.get("abstained"),
@@ -164,6 +180,7 @@ def _export_blinded_artifacts(
                 "category": rec["category"],
                 "tier": rec["tier"],
                 "question": rec["question"],
+                "reference_points": rec.get("reference_points", []),
                 "response_a": resp_a,
                 "response_b": resp_b,
             }
@@ -338,11 +355,20 @@ def _run_auto_judge(
     ]
 
     def _judge_one(item: dict) -> dict:
+        ref_pts = item.get("reference_points") or []
+        ref_block = ""
+        if ref_pts:
+            ref_block = (
+                "--- Ground-Truth Reference Points (from source paper XML) ---\n"
+                + "\n".join(f"- {pt}" for pt in ref_pts)
+                + "\n\n"
+            )
         prompt = (
             f"Question ({item['category']} | {item['tier']}): {item['question']}\n\n"
-            f"--- Response A ---\n{item['response_a'][:4000]}\n\n"
-            f"--- Response B ---\n{item['response_b'][:4000]}\n\n"
-            f"Score A and B and pick preferred as raw JSON (no markdown fences)."
+            f"{ref_block}"
+            f"--- Response A ---\n{item['response_a'][:5000]}\n\n"
+            f"--- Response B ---\n{item['response_b'][:5000]}\n\n"
+            f"Score A and B against the rubric (and ground-truth reference points if provided) and pick preferred as raw JSON (no markdown fences)."
         )
         raw_judge = judge_client.complete_text(
             system_prompt=AUTO_JUDGE_SYSTEM_PROMPT,
@@ -483,9 +509,26 @@ def run_benchmark(
 
     blinded_items, blind_key = _export_blinded_artifacts(results, output_dir)
 
+    n_res = max(1, len(results))
+    avg_length_stats = {
+        "llm_only_mean_est_input_tokens": round(
+            sum(r["length_stats"]["llm_only_est_input_tokens"] for r in results) / n_res, 1
+        ),
+        "llm_kg_mean_est_input_tokens": round(
+            sum(r["length_stats"]["llm_kg_est_input_tokens"] for r in results) / n_res, 1
+        ),
+        "llm_only_mean_output_words": round(
+            sum(r["length_stats"]["llm_only_output_words"] for r in results) / n_res, 1
+        ),
+        "llm_kg_mean_output_words": round(
+            sum(r["length_stats"]["llm_kg_output_words"] for r in results) / n_res, 1
+        ),
+    }
+
     summary = {
         "questions_evaluated": len(results),
         "models": models_used,
+        "length_stats": avg_length_stats,
         "results_path": str(output_dir / "benchmark_results.json"),
         "blinded_csv": str(output_dir / "blinded_judge_sheet.csv"),
         "blinded_html": str(output_dir / "blinded_judge_ui.html"),
@@ -495,6 +538,7 @@ def run_benchmark(
         jc = judge_client or client
         judge_summary = _run_auto_judge(blinded_items, blind_key, jc, workers=workers)
         judge_summary["models"] = models_used
+        judge_summary["length_stats"] = avg_length_stats
         (output_dir / "auto_judge_summary.json").write_text(
             json.dumps(judge_summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )

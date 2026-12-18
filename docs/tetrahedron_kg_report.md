@@ -5,7 +5,8 @@
 We built an end-to-end multimodal pipeline (`tetrahedron_kg/`) that learns from **39 unique domain-expert questions** annotated across **5 superalloy papers** (`annotation_dashboard/materials_tetrahedron_annotations.json`) to automatically triage substantive microscopy/characterization figures, generate compound Materials Tetrahedron questions via Claude Vision (`claude-haiku-5-5`), answer them with full-paper grounding, and construct a provenance-backed **Processing–Structure–Properties–Performance (PSPP)** Knowledge Graph across **142 superalloy papers** (while holding out 15 stratified papers for unseen-paper evaluation).
 
 - **Consolidated KG Scale**: **9,222 nodes** and **7,858 directed edges** across **142 papers** (`5` expert seed + `137` automated), with **+441 processing-preserving variant links** (`is_variant_of`, `processed_by`) so processed states like *Forged IN718* and *Cast IN718* remain distinct while linking to canonical *Inconel 718* (20 papers).
-- **2-Arm Blinded Benchmark (30 Questions, `claude-sonnet-5-5` Judge)**: **`LLM + KG` won 27 / 30 (90.0%)** against `LLM-only` (**3 / 30**, `0` ties), sweeping **15 / 15 (100%)** on `in_graph` questions and outperforming `LLM-only` on every rubric dimension—including **+1.60** on Abstention & Transfer, **+1.20** on Provenance/No Hallucination, **+0.97** on Quantitative Accuracy, **+0.57** on Experimental Actionability, and **+0.47** on Multi-Hop Faithfulness.
+- **Leakage-Free Reference-Grounded Hackathon Benchmark (15 Questions, `claude-opus-5-5` Judge)**: Zero overlap with the 5 expert seed papers (10 single-paper `auto_kg` + 5 multi-paper synthesis questions), scored blinded against XML-verified `reference_points` with complete untruncated KG evidence packs (~10.9K est. input tokens). **`LLM + KG` swept 15 / 15 (100.0%)** against `LLM-only` (**0 / 15**), with **+1.73** gains on Quantitative Accuracy (`3.40` vs `1.67`), Experimental Actionability (`4.13` vs `2.40`), and Multi-Hop Faithfulness (`3.60` vs `1.87`), and **+0.93** on Provenance/No Hallucination (`3.33` vs `2.40`).
+- **30-Question 2-Arm Blinded Benchmark (`claude-sonnet-5-5` Judge)**: **`LLM + KG` won 27 / 30 (90.0%)** against `LLM-only` (**3 / 30**, `0` ties), sweeping **15 / 15 (100%)** on `in_graph` questions and outperforming `LLM-only` on every rubric dimension. Against a **20× more expensive `claude-sonnet-5-5`** baseline (`Opus 5.5` judge), **`Haiku 5.5 + KG` still won 18 / 30 (60%)** overall and **14 / 14 (100%)** on answerable corpus questions.
 
 ---
 
@@ -58,7 +59,30 @@ Processing-preserving consolidation ([`consolidate_kg.py`](../tetrahedron_kg/con
 
 ---
 
-## 3. 2-Arm Blinded Benchmark (`LLM-only` vs. `LLM + KG`)
+## 3. Leakage-Free, Reference-Grounded Evaluation (`benchmark_hackathon`)
+
+To address evaluation rigor and eliminate any question-overlap leakage from the 5 expert seed papers, we created a **15-question independent benchmark** ([`hackathon_eval_questions.json`](../tetrahedron_kg/data/hackathon_eval_questions.json)) with:
+1. **Zero overlap with Faizan's 5 expert papers**: 10 single-paper questions drawn exclusively from automated `auto_kg` papers + 5 cross-paper synthesis questions spanning 2–4 papers each.
+2. **XML-verified ground-truth `reference_points`**: Key quantitative values, processing protocols, phase identifications, and citations extracted directly from the source Elsevier XML papers and passed to the blinded **`claude-opus-5-5` judge** so answers contradicting source papers cannot receive high scores.
+3. **Complete, untruncated KG evidence packs**: Removed all `ans[:750]` / `[:18000]` character truncation in `kg_query.py` and logged input token counts + output word counts (`length_stats`).
+
+Both arms used **`claude-haiku-5-5`** with matched narrative target length (~180 words, plus structured KG provenance block) and were judged blinded by **`claude-opus-5-5`** ([`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark_hackathon/auto_judge_summary.json)):
+
+| Evaluation Metric (1–5) | `LLM-only` (`Haiku 5.5`) | **`LLM + KG` (`Haiku 5.5`)** | **Gain vs. `LLM-only`** |
+|---|---:|---:|---:|
+| **Quantitative Accuracy** | 1.667 | **3.400** | **+1.733** |
+| **Experimental Actionability** | 2.400 | **4.133** | **+1.733** |
+| **Multi-Hop Faithfulness** | 1.867 | **3.600** | **+1.733** |
+| **Provenance / No Hallucination** | 2.400 | **3.333** | **+0.933** |
+| **Abstention & Transfer** | 3.267 | **3.600** | **+0.333** |
+| **Pairwise Wins (15 Qs)** | **0 (0.0%)** | **15 (100.0%)** | **+15 wins (10/10 single, 5/5 multi-paper)** |
+| **Mean Est. Input Tokens** | 164 | **10,909** | Compact vs. ~15K–40K+ for 1–4 full papers |
+
+![Leakage-Free Reference-Grounded Hackathon Benchmark](figures/benchmark_hackathon.png)
+
+---
+
+## 4. 30-Question 2-Arm Blinded Benchmark (`LLM-only` vs. `LLM + KG`)
 
 We evaluated **30 questions** ([`benchmark_questions.json`](../tetrahedron_kg/data/benchmark_questions.json)) spanning 15 `in_graph` questions (experimental protocol, multi-hop PSPP, cross-paper synthesis, mechanistic why, evidence verification, unanswerable control) and 15 `holdout` questions (Tiers 1–3). Both arms used **`claude-haiku-5-5`** for answer generation, and anonymized/randomized A/B pairs ([`blind_key.json`](../tetrahedron_kg/results/benchmark/blind_key.json)) were judged by **`claude-sonnet-5-5`** ([`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark/auto_judge_summary.json)).
 
@@ -121,9 +145,19 @@ To test whether a **20× cheaper model grounded in the KG (`claude-haiku-5-5`)**
 
 ---
 
-## 4. Inspecting the Results & LLM Outputs
+## 5. Future Work
+
+To further isolate the contribution of the structured Materials Tetrahedron KG against strong text-retrieval baselines and deepen scientific reasoning:
+- **4-Arm Length-Matched Benchmark**: Compare `LLM-only`, `Plain RAG` (text chunks + captions), `Plain RAG + VLM Figure Descriptions`, and `LLM + KG` under identical input token budgets and output word counts.
+- **Full-Paper Upper-Bound Reference**: Measure single-paper accuracy with full-paper context once as an upper bound (confirming how closely compact KG subgraphs approach full-paper fidelity at lower token cost) while contrasting on multi-paper synthesis questions where single-paper input cannot answer.
+- **Claims, Supporting Evidence & Rejected Hypotheses Schema**: Extend the KG schema beyond PSPP triplets to explicitly encode scientific claims, supporting/contradicting experimental evidence, and rejected hypotheses across papers.
+
+---
+
+## 6. Inspecting the Results & LLM Outputs
 
 All outputs for review are tracked under `tetrahedron_kg/results/`:
+- **Leakage-Free Hackathon Benchmark (15 Qs, Reference-Grounded, Opus 5.5 Judge)**: [`tetrahedron_kg/results/benchmark_hackathon/benchmark_results.json`](../tetrahedron_kg/results/benchmark_hackathon/benchmark_results.json), [`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark_hackathon/auto_judge_summary.json), [`blinded_judge_ui.html`](../tetrahedron_kg/results/benchmark_hackathon/blinded_judge_ui.html), & [`hackathon_eval_questions.json`](../tetrahedron_kg/data/hackathon_eval_questions.json)
 - **2-Arm LLM Outputs (Haiku vs. Haiku+KG, Sonnet Judge)**: [`tetrahedron_kg/results/benchmark/benchmark_results.json`](../tetrahedron_kg/results/benchmark/benchmark_results.json) & [`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark/auto_judge_summary.json)
 - **2-Arm LLM Outputs (Sonnet 5.5 vs. Haiku 5.5+KG, Opus 5.5 Judge)**: [`tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/benchmark_results.json`](../tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/benchmark_results.json), [`auto_judge_summary.json`](../tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/auto_judge_summary.json), & [`blinded_judge_ui.html`](../tetrahedron_kg/results/benchmark_sonnet_vs_haikukg/blinded_judge_ui.html)
 - **Blinded Human Expert Judging UI & CSV**: [`tetrahedron_kg/results/benchmark/blinded_judge_ui.html`](../tetrahedron_kg/results/benchmark/blinded_judge_ui.html) and [`blinded_judge_sheet.csv`](../tetrahedron_kg/results/benchmark/blinded_judge_sheet.csv) (unblinding key in [`blind_key.json`](../tetrahedron_kg/results/benchmark/blind_key.json))

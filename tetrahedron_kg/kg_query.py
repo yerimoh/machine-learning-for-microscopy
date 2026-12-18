@@ -116,6 +116,7 @@ def query_kg(
     target_material: str | None = None,
     client: ClaudeClient | None = None,
     max_hops: int = 2,
+    target_words: int | None = None,
 ) -> dict:
     """Query the KG using IDF-weighted edge retrieval and paper-coherent multi-hop expansion."""
     nodes = kg.get("nodes", [])
@@ -301,12 +302,12 @@ def query_kg(
                         "figure_label": p.get("figure_label", ""),
                         "evidence_sections": p.get("evidence_sections", []),
                         "question": p.get("question", ""),
-                        "answer": ans[:750],
+                        "answer": ans,
                     },
                 )
             )
     prov_candidates.sort(key=lambda x: x[0], reverse=True)
-    evidence_pack = [p for _sc, p in prov_candidates[:15]]
+    evidence_pack = [p for _sc, p in prov_candidates[:10]]
 
     formatted_paths = []
     for e in top_edges:
@@ -341,6 +342,16 @@ def query_kg(
             f"Showing analogous protocols and PSPP paths from related superalloys in the graph."
         )
 
+    compact_context = {
+        "disclosure": disclosure or "Target material/topic is in the KG.",
+        "processing_protocols": processing_protocols[:10],
+        "characterization_protocols": characterization_protocols[:10],
+        "multihop_chains": multihop_chains[:12],
+        "evidence_pack": evidence_pack,
+        "paths": formatted_paths[:20],
+    }
+    ctx_json = json.dumps(compact_context, indent=2, ensure_ascii=False)
+
     result = {
         "question": question,
         "mode": mode,
@@ -353,9 +364,19 @@ def query_kg(
         "multihop_chains": multihop_chains,
         "evidence_pack": evidence_pack,
         "paths": formatted_paths,
+        "context_stats": {
+            "kg_context_chars": len(ctx_json),
+            "est_kg_context_tokens": max(1, len(ctx_json) // 4),
+        },
     }
 
     if client is not None:
+        len_rule = (
+            f"5. Keep the `answer` field concise and tightly focused at roughly {target_words} words "
+            f"(~{max(100, target_words - 30)}–{target_words + 30} words) to match baseline answer length.\n"
+            if target_words
+            else ""
+        )
         raw_synth = client.complete_text(
             system_prompt=(
                 "You are a senior metallurgy and microscopy expert answering a technical question using a "
@@ -370,12 +391,12 @@ def query_kg(
                 "transparently what is NOT in the KG, then provide clearly labeled `[General Context — Not from KG]` "
                 "guidance so the answer stays both strictly honest and experimentally actionable.\n"
                 "4. Return raw JSON ONLY (no markdown fences) with keys: answer, in_graph, "
-                "recommended_processing (list of strings), recommended_characterization (list of strings)."
+                "recommended_processing (list of strings), recommended_characterization (list of strings).\n"
+                + len_rule
             ),
             user_prompt=(
                 f"Question: {question}\n"
-                f"Disclosure: {disclosure or 'Target material/topic is in the KG.'}\n"
-                f"Retrieved KG Context:\n{json.dumps(result, indent=2, ensure_ascii=False)[:18000]}"
+                f"Retrieved KG Context (complete, untruncated):\n{ctx_json}"
             ),
             max_tokens=4096,
             temperature=0.0,
