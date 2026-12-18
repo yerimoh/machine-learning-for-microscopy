@@ -32,6 +32,7 @@
 \setlist[itemize]{leftmargin=1.1em, itemsep=1pt, topsep=1.5pt, parsep=0pt}
 
 \pagestyle{empty}
+\makeatletter\setlength{\@dblfptop}{0pt}\makeatother
 
 \begin{document}
 
@@ -40,11 +41,12 @@
 \begin{center}
   {\Large\bfseries\color{accent} Automated Expert-Style Multimodal Question Generation and Materials Tetrahedron Knowledge Graph Construction for Superalloys\par}
   \vspace{3.5pt}
-  {\normalsize\bfseries Yerim Oh$^{1}$, Faizan Hijazi$^{2}$, and Mohd Zaki$^{2}$\par}
+  {\normalsize\bfseries Yerim Oh$^{1,*}$, Faizan Hijazi$^{2}$, and Mohd Zaki$^{2,*}$\par}
   \vspace{1.5pt}
   {\footnotesize\color{muted}
     $^{1}$Seoul National University, South Korea (\texttt{yerim.oh@vision.snu.ac.kr}) \quad
-    $^{2}$Johns Hopkins University, USA (\texttt{fhijazi3@jh.edu}, \texttt{mzaki4@jh.edu})
+    $^{2}$Johns Hopkins University, USA (\texttt{fhijazi3@jh.edu}, \texttt{mzaki4@jh.edu})\par
+    $^{*}$Co-first authors (equal contribution)
   \par}
 \end{center}
 \vspace{2pt}
@@ -58,6 +60,8 @@
 
 \section{Introduction \& Corpus Partitioning}
 In materials science, critical mechanistic links along the Materials Tetrahedron (\textit{Processing} $\rightarrow$ \textit{Structure} $\rightarrow$ \textit{Properties} $\rightarrow$ \textit{Performance}) are distributed across microscopy panels (SEM, EBSD-KAM, TEM, STEM-EDXS), XRD/property plots, captions, and body text. Standard LLMs without structured literature grounding frequently hallucinate heat-treatment schedules, phase compositions, or fail to abstain on unseen alloy systems.
+
+Literature knowledge graphs are the natural remedy, but existing ones do not capture what micrographs show. Buehler~\cite{buehler2024} turned 1,000 materials papers into a 12,319-node ontological graph, yet it is built from text alone as free-form triples and is assessed by graph statistics, not against ground truth. MicroWorld~\cite{li2026microworld} brings a $\sim$106K-node graph to microscopy and lifts MicroVQA accuracy from 48.8\% to 67.1\%, but it targets biomedical images and takes its facts from image--caption pairs, so the image content itself is not stored. Neither organizes knowledge along the PSPP chain, ties a figure to the sample and processing that produced it, or is evaluated on the questions experimentalists actually ask. Our pipeline targets exactly this gap: expert-style questions drive what is read from each figure, and every stored fact keeps its figure and text provenance.
 
 We collected \textbf{39 unique expert questions} (28 deduplicated figures) annotated by a materials domain expert across 5 superalloy papers via a custom XML-and-figure annotation dashboard, then partitioned all \textbf{159 Elsevier XML papers} cleanly to prevent evaluation leakage (Table~\ref{tab:split}).
 
@@ -191,12 +195,18 @@ Bootstrapping multimodal VLM question generation from just 39 expert annotations
 
 \textbf{Future Work.} Next steps to further isolate KG value include: (1) a \textbf{4-arm length-matched benchmark} comparing \texttt{LLM-only}, \texttt{Plain RAG} (text+captions), \texttt{Plain RAG + VLM figure descriptions}, and \texttt{LLM+KG} at matched input token budgets and output word counts; (2) a \textbf{full-paper upper-bound reference} for single-paper questions contrasted with multi-paper synthesis; and (3) extending the KG schema to explicitly capture \textbf{scientific claims, supporting evidence, and rejected hypotheses}. Code, KG exports, blinded judging UIs, and full results are available at \url{https://github.com/yerimoh/machine-learning-for-microscopy}.
 
-\begin{strip}
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.96\textwidth]{figures/answer_length_distributions.png}\par
-  \vspace{3pt}
-  \captionof{figure}{Answer word-count distributions: (a) 1,174 unique KG-build QA answers across 142 papers (median 230w, zero truncated generations); (b) evaluation answer lengths separating synthesized narrative from appended KG provenance paths.}
+  \includegraphics[width=0.96\textwidth]{figures/answer_length_distributions.png}
+  \caption{Answer word-count distributions: (a) 1,174 unique KG-build QA answers across 142 papers (median 230w, zero truncated generations); (b) evaluation answer lengths separating synthesized narrative from appended KG provenance paths.}
   \label{fig:lengths}
-\end{strip}
+\end{figure*}
+
+{\footnotesize
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{buehler2024} M.~J.~Buehler, ``Accelerating Scientific Discovery with Generative Knowledge Extraction, Graph-Based Representation, and Multimodal Intelligent Graph Reasoning,'' arXiv:2403.11996, 2024.
+\bibitem{li2026microworld} M.~Li, R.~He, C.~Ma, W.~Tan, and B.~Yan, ``MicroWorld: Empowering Multimodal Large Language Models to Bridge the Microscopic Domain Gap with Multimodal Attributed Property Graph,'' arXiv:2605.10120, 2026.
+\end{thebibliography}}
 
 \end{document}
